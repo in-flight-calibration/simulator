@@ -1,5 +1,8 @@
 #include "flightgear_process_node.hpp"
 
+#include <tf2/LinearMath/Quaternion.hpp>
+#include <numbers>
+
 namespace {
 
 Camera declareCamera(rclcpp::Node & node)
@@ -24,6 +27,49 @@ Camera declareCamera(rclcpp::Node & node)
     });
 }
 
+ifc_msgs::msg::CalibrationResults makeCalibrationResults(const Camera & camera, int video_delay_ms)
+{
+    constexpr double deg_to_rad = std::numbers::pi / 180.0;
+    const double half_width = camera.getWidth() / 2.0;
+    const double half_height = camera.getHeight() / 2.0;
+    const double f = camera.getFocalLength();
+    const cv::Point2d pp = camera.getPrincipalPoint();
+
+    tf2::Quaternion q;
+    q.setRPY(
+        camera.getRoll() * deg_to_rad,
+        camera.getPitch() * deg_to_rad,
+        camera.getYaw() * deg_to_rad);
+
+    ifc_msgs::msg::CalibrationResults results;
+
+    auto & delay = results.delay;
+    delay.status.value = ifc_msgs::msg::Status::VALID;
+    delay.delay = -video_delay_ms * 1e6;
+    delay.delay_sd = 0.0;
+
+    auto & info = results.camera_info;
+    info.header.frame_id = "camera";
+    info.status.value = ifc_msgs::msg::Status::VALID;
+    info.stage = ifc_msgs::msg::CameraInfo::STAGE_GROUNDTRUTH;
+    info.rotation = {
+        static_cast<float>(q.x()), static_cast<float>(q.y()),
+        static_cast<float>(q.z()), static_cast<float>(q.w())};
+    info.focal_length = {
+        static_cast<float>(f / half_width), static_cast<float>(f / half_height)};
+    info.principal_point = {
+        static_cast<float>((pp.x - (camera.getWidth() - 1) / 2.0) / half_width),
+        static_cast<float>((pp.y - (camera.getHeight() - 1) / 2.0) / half_height)};
+    info.distortion = static_cast<float>(camera.getDivisionDistortion());
+
+    info.rotation_sd = {0.0f, 0.0f, 0.0f};
+    info.focal_length_sd = {0.0f, 0.0f};
+    info.principal_point_sd = {0.0f, 0.0f};
+    info.distortion_sd = 0.0f;
+
+    return results;
+}
+
 }  // namespace
 
 FlightgearProcessNode::FlightgearProcessNode()
@@ -34,9 +80,23 @@ FlightgearProcessNode::FlightgearProcessNode()
       _multicast_group(declare_parameter("gst.multicast_group", "239.255.0.1")),
       _multicast_iface(declare_parameter("gst.multicast_iface", "lo")),
       _video_delay(static_cast<int>(declare_parameter("gst.video_delay_ms", 0))),
-      _startup_delay(rclcpp::Duration::from_seconds(
-          declare_parameter("fg.control.startup_delay", 10.0)))
+      _startup_delay(rclcpp::Duration::from_seconds(declare_parameter("fg.control.startup_delay", 10.0)))
 {
+    _groundtruth_pub = create_publisher<ifc_msgs::msg::CalibrationResults>(
+        declare_parameter("fg.groundtruth.topic", "/flightgear/groundtruth"),
+        rclcpp::QoS(1).reliable().transient_local());
+
+    publishGroundtruth();
+}
+
+void FlightgearProcessNode::publishGroundtruth()
+{
+    auto groundtruth = makeCalibrationResults(_camera, _video_delay);
+    const auto stamp = now();
+    groundtruth.header.stamp = stamp;
+    groundtruth.delay.header.stamp = stamp;
+    groundtruth.camera_info.header.stamp = stamp;
+    _groundtruth_pub->publish(groundtruth);
 }
 
 FlightgearProcessNode::~FlightgearProcessNode()

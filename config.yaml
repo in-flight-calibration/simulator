@@ -22,6 +22,8 @@
         attitude_topic: "/fmu/out/vehicle_attitude"
         position_topic: "/fmu/out/vehicle_global_position_groundtruth"
         startup_delay: 10.0
+      groundtruth:
+        topic: "/flightgear/groundtruth"
       image:
         stats_interval: 5.0
         fg_image_topic: "/flightgear/image"

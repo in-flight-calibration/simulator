@@ -15,6 +15,7 @@ Camera::Camera(const Parameters& params)
 {
     validateParameters();
     calculateIntrinsics();
+    calculateLambda();
     calculatePixelMap();
     calculateRenderSize();
     calculateRenderFov();
@@ -97,6 +98,30 @@ void Camera::calculatePixelMap()
 
         map[i] = cv::Vec2f(_f * rays[i].x, _f * rays[i].y);
     }
+}
+
+void Camera::calculateLambda()
+{
+    constexpr std::size_t samples = 100;
+    const auto& d = _params.distortion;
+    const double dx = std::max(_K(0, 2), _params.width - 1 - _K(0, 2));
+    const double dy = std::max(_K(1, 2), _params.height - 1 - _K(1, 2));
+    const double r_max = std::hypot(dx, dy) / _f;
+
+    double numerator = 0.0;
+    double denominator = 0.0;
+
+    for (std::size_t i = 1; i <= samples; ++i) {
+        const double r = r_max * static_cast<double>(i) / samples;
+        const double r2 = r * r;
+        const double r_d = r * (1 + r2 * (d.k1 + r2 * (d.k2 + r2 * d.k3)));
+        const double a = r * r_d * r_d;
+
+        numerator += a * (r_d - r);
+        denominator += a * a;
+    }
+
+    _lambda = numerator / denominator;
 }
 
 void Camera::calculateRenderSize()

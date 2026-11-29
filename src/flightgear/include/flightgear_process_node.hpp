@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ifc_msgs/msg/calibration_results.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include <string>
@@ -27,4 +28,8 @@ private:
     rclcpp::Duration _startup_delay;
 
     Process _process;
+
+    rclcpp::Publisher<ifc_msgs::msg::CalibrationResults>::SharedPtr _groundtruth_pub;
+
+    void publishGroundtruth();
 };

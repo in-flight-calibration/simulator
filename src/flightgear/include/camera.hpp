@@ -44,6 +44,11 @@ public:
     double getCy() const { return _params.cy; }
     const Distortion& getDistortion() const { return _params.distortion; }
 
+    double getFocalLength() const { return _f; }
+    cv::Point2d getPrincipalPoint() const { return {_K(0, 2), _K(1, 2)}; }
+
+    double getDivisionDistortion() const { return _lambda; }
+
     cv::Size getRenderSize() const { return _render_size; }
     double getRenderFov() const { return _render_fov; }
 
@@ -52,6 +57,7 @@ public:
 private:
     void validateParameters() const;
     void calculateIntrinsics();
+    void calculateLambda();
     void calculatePixelMap();
     void calculateRenderSize();
     void calculateRenderFov();
@@ -61,6 +67,7 @@ private:
 
     double _f;          // Focal length in pixels
     cv::Matx33d _K;     // Intrinsic matrix
+    double _lambda;     // Fitzgibbon division-model distortion
 
     cv::Size _render_size;
     double _render_fov;

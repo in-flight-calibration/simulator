@@ -13,6 +13,7 @@ find_package(ament_cmake REQUIRED)
 find_package(ament_index_cpp REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(geographic_msgs REQUIRED)
+find_package(ifc_msgs REQUIRED)
 find_package(image_transport REQUIRED)
 find_package(OpenCV REQUIRED)
 find_package(px4_msgs REQUIRED)
@@ -44,6 +45,7 @@ target_link_libraries(flightgear
     geographic_msgs::geographic_msgs
     image_transport::image_transport
     rclcpp::rclcpp 
+    ifc_msgs::ifc_msgs
     px4_msgs::px4_msgs
     sensor_msgs::sensor_msgs
     std_msgs::std_msgs
