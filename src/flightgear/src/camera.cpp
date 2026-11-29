@@ -30,8 +30,12 @@ void Camera::validateParameters() const
         throw std::invalid_argument("Camera width, height, and fps must be positive");
     }
 
-    if (p.width < p.height) {
-        throw std::invalid_argument("Camera width must not be smaller than height");
+    if (p.width % 2 != 0 || p.height % 2 != 0) {
+        throw std::invalid_argument("Camera width and height must be even");
+    }
+
+    if (p.width <= p.height) {
+        throw std::invalid_argument("Camera width must be greater than height");
     }
 
     if (!(p.fov >= 0.1 && p.fov <= 179.9)) {
@@ -105,14 +109,10 @@ void Camera::calculateRenderSize()
         extent_y = std::max<double>(extent_y, std::abs(offset[1]));
     }
 
-    const double width = 2 * std::ceil(extent_x + 0.5);
-    const double height = 2 * std::ceil(extent_y + 0.5);
+    const int height = 2 * static_cast<int>(std::ceil(extent_y + 0.5));
+    const int width = std::max(2 * static_cast<int>(std::ceil(extent_x + 0.5)), height + 2);
 
-    if (width < height) {
-        throw std::invalid_argument("Render width must not be smaller than height");
-    }
-
-    _render_size = {static_cast<int>(width), static_cast<int>(height)};
+    _render_size = {width, height};
 }
 
 void Camera::calculateRenderFov()

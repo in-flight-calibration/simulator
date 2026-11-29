@@ -158,7 +158,7 @@ void FlightgearVideoNode::update()
     if (frame.size() != _camera.getRenderSize()) {
         cv::resize(frame, frame, _camera.getRenderSize());
     }
-    
+
     cv::Mat output;
     cv::remap(frame, output, _camera.getPixelMap(), cv::noArray(), cv::INTER_LINEAR);
 
