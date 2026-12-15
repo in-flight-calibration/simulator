@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ifc_msgs/msg/delay.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
 #include <image_transport/image_transport.hpp>
@@ -8,9 +9,12 @@
 
 #include <atomic>
 #include <cstdint>
+#include <deque>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 
 #include "camera.hpp"
 
@@ -40,7 +44,12 @@ private:
     cv::VideoCapture _cap;
 
     std::mutex _frame_mutex;
-    cv::Mat _latest_frame;
+    std::deque<std::pair<rclcpp::Time, cv::Mat>> _frames;
+    std::optional<rclcpp::Time> _last_stamp;
+
+    std::atomic<std::int64_t> _delay_ns{0};
+    rclcpp::Subscription<ifc_msgs::msg::Delay>::SharedPtr _delay_sub;
+
     std::thread _capture_thread;
     std::atomic<bool> _running{false};
 

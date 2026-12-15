@@ -13,9 +13,9 @@ FlightgearControlNode::FlightgearControlNode(const Camera& camera)
       _interval(rclcpp::Duration::from_seconds(1.0 / (2.0 * _camera.getFps())))
 {
     const auto vehicle_attitude_topic = declare_parameter(
-        "fg.control.attitude_topic", "/fmu/out/vehicle_attitude");
+        "ap.attitude_topic", "/fmu/out/vehicle_attitude");
     const auto vehicle_global_position_topic = declare_parameter(
-        "fg.control.position_topic", "/fmu/out/vehicle_global_position_groundtruth");
+        "ap.position_topic", "/fmu/out/vehicle_global_position_groundtruth");
 
     _camera_orientation.setRPY(
         _camera.getRoll() / RAD_TO_DEG,

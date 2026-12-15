@@ -52,6 +52,28 @@ satisfy `(2/3)/sqrt(-3 k1) >= r_corner`, where `r_corner` is the normalized corn
 radius. For 1280x720 at 75 degrees this gives `k1 >= -0.19`; a smaller `fov` or a positive
 `k2` allows more. Invalid optics stop the FlightGear node with an error.
 
+### Ground truth and video delay
+
+The process node publishes the true camera as `ifc_msgs/CameraInfo` on `fg.groundtruth.camera_info_topic` once at
+start. The delay node publishes the added video delay as `ifc_msgs/Delay` on `fg.groundtruth.delay_topic` whenever it
+changes. Both topics are latched.
+The delay follows the convention `t_telemetry = t_frame + delay`, so an added delay `d` is published as `delay = -d`.
+It covers only the added part: the latency of the rendering and capture itself comes on top and is not known.
+
+| Parameter | Meaning |
+|---|---|
+| `delay.time` | Times in seconds since take-off, not negative and not decreasing (doubles, e.g. `[0.0, 120.0]`); held internally as whole microseconds |
+| `delay.value` | Added delay in microseconds at each time (integers, e.g. `[0, 20000]`). Before take-off and before the first time the delay is the first value |
+| `delay.slew_rate` | Rate in µs/s at which the delay moves to each new value (linear ramp) |
+| `ap.vehicle_status_topic` | The schedule starts at the `timestamp` of the first status with `takeoff_time > 0` (the PX4 bridge converts `timestamp` to ROS time, not `takeoff_time`), at most one status period after take-off |
+| `ap.attitude_topic` | The delay is updated on every attitude message, at the time of its `timestamp` |
+
+The video node stamps every captured frame with its capture time plus the current delay, holds it until that time has
+passed and publishes it, checking every millisecond. Stamping at capture keeps the delay exact; stamping at a publish
+timer would round it to the phase between the capture and the timer clocks. If several frames are due at once (the node
+stalled), only the newest is published, and a frame whose stamp would not be later than the previous one is dropped.
+For a constant delay use one entry, e.g. `time: [0.0]`, `value: [100000]`.
+
 ### Record and replay
 
 While the simulator is running, record the camera image and PX4 output topics into a rosbag:

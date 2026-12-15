@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ifc_msgs/msg/calibration_results.hpp>
+#include <ifc_msgs/msg/camera_info.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include <string>
@@ -24,12 +24,11 @@ private:
     int _port_video;
     std::string _multicast_group;
     std::string _multicast_iface;
-    int _video_delay;
     rclcpp::Duration _startup_delay;
 
     Process _process;
 
-    rclcpp::Publisher<ifc_msgs::msg::CalibrationResults>::SharedPtr _groundtruth_pub;
+    rclcpp::Publisher<ifc_msgs::msg::CameraInfo>::SharedPtr _camera_info_pub;
 
-    void publishGroundtruth();
+    void publishCameraInfo();
 };

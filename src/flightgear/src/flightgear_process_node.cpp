@@ -27,7 +27,7 @@ Camera declareCamera(rclcpp::Node & node)
     });
 }
 
-ifc_msgs::msg::CalibrationResults makeCalibrationResults(const Camera & camera, int video_delay_ms)
+ifc_msgs::msg::CameraInfo makeCameraInfo(const Camera & camera)
 {
     constexpr double deg_to_rad = std::numbers::pi / 180.0;
     const double half_width = camera.getWidth() / 2.0;
@@ -41,14 +41,7 @@ ifc_msgs::msg::CalibrationResults makeCalibrationResults(const Camera & camera, 
         camera.getPitch() * deg_to_rad,
         camera.getYaw() * deg_to_rad);
 
-    ifc_msgs::msg::CalibrationResults results;
-
-    auto & delay = results.delay;
-    delay.status.value = ifc_msgs::msg::Status::VALID;
-    delay.delay = -video_delay_ms * 1e6;
-    delay.delay_sd = 0.0;
-
-    auto & info = results.camera_info;
+    ifc_msgs::msg::CameraInfo info;
     info.header.frame_id = "camera";
     info.status.value = ifc_msgs::msg::Status::VALID;
     info.stage = ifc_msgs::msg::CameraInfo::STAGE_GROUNDTRUTH;
@@ -67,7 +60,7 @@ ifc_msgs::msg::CalibrationResults makeCalibrationResults(const Camera & camera, 
     info.principal_point_sd = {0.0f, 0.0f};
     info.distortion_sd = 0.0f;
 
-    return results;
+    return info;
 }
 
 }  // namespace
@@ -79,24 +72,20 @@ FlightgearProcessNode::FlightgearProcessNode()
       _port_video(static_cast<int>(declare_parameter("gst.multicast_port", 5501))),
       _multicast_group(declare_parameter("gst.multicast_group", "239.255.0.1")),
       _multicast_iface(declare_parameter("gst.multicast_iface", "lo")),
-      _video_delay(static_cast<int>(declare_parameter("gst.video_delay_ms", 0))),
       _startup_delay(rclcpp::Duration::from_seconds(declare_parameter("fg.control.startup_delay", 10.0)))
 {
-    _groundtruth_pub = create_publisher<ifc_msgs::msg::CalibrationResults>(
-        declare_parameter("fg.groundtruth.topic", "/flightgear/groundtruth"),
+    _camera_info_pub = create_publisher<ifc_msgs::msg::CameraInfo>(
+        declare_parameter("fg.groundtruth.camera_info_topic", "/flightgear/groundtruth/camera_info"),
         rclcpp::QoS(1).reliable().transient_local());
 
-    publishGroundtruth();
+    publishCameraInfo();
 }
 
-void FlightgearProcessNode::publishGroundtruth()
+void FlightgearProcessNode::publishCameraInfo()
 {
-    auto groundtruth = makeCalibrationResults(_camera, _video_delay);
-    const auto stamp = now();
-    groundtruth.header.stamp = stamp;
-    groundtruth.delay.header.stamp = stamp;
-    groundtruth.camera_info.header.stamp = stamp;
-    _groundtruth_pub->publish(groundtruth);
+    auto info = makeCameraInfo(_camera);
+    info.header.stamp = now();
+    _camera_info_pub->publish(info);
 }
 
 FlightgearProcessNode::~FlightgearProcessNode()
@@ -114,8 +103,7 @@ void FlightgearProcessNode::run()
         {"FGFS_PORT_CONTROL", std::to_string(_port_control)},
         {"FGFS_PORT_VIDEO", std::to_string(_port_video)},
         {"FGFS_MULTICAST_GROUP", _multicast_group},
-        {"FGFS_MULTICAST_IFACE", _multicast_iface},
-        {"FGFS_VIDEO_DELAY_MS", std::to_string(_video_delay)}
+        {"FGFS_MULTICAST_IFACE", _multicast_iface}
     };
 
     if (!_process.run({SCRIPTS_DIR "/fgfs.sh"}, env)) {

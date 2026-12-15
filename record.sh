@@ -28,7 +28,8 @@ ros2 bag record \
   -o "$OUTPUT" \
   --topics \
   /flightgear/image/compressed \
-  /flightgear/groundtruth \
+  /flightgear/groundtruth/camera_info \
+  /flightgear/groundtruth/delay \
   /fmu/out/vehicle_angular_velocity \
   /fmu/out/vehicle_angular_velocity_groundtruth \
   /fmu/out/vehicle_attitude \
