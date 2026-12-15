@@ -88,6 +88,24 @@ To replay a recording (looped) run:
 ```
 It starts its own Zenoh router, so stop the simulator first.
 
+### Scripted flight
+
+`fly.py` starts the simulator with `simulator.sh` (build and launch with `config.yaml`), flies it with MAVSDK and stops it:
+```
+python3 -m venv .venv && .venv/bin/pip install mavsdk==4.5.0
+.venv/bin/python3 fly.py [output_bag]
+```
+1. `takeoff`: arms and takes off like `commander takeoff` (height `MIS_TAKEOFF_ALT`), retrying while the pre-arm
+   checks fail, and waits until the take-off ends.
+2. `fly_to`: sends the navigation point `OFFSET_NORTH_M`, `OFFSET_EAST_M` from home and waits until the aircraft is
+   within 100 m of it; the approach leaves it on the course from the airfield to the point.
+3. `swing`: Position mode with a virtual joystick, roll `ROLL_AMPLITUDE * sin(2 pi ROLL_FREQUENCY_HZ t)` and the other
+   axes at `PITCH`, `THROTTLE` and `YAW` (normalized stick, -1..1, throttle 0..1) for `DURATION_S`, recorded by
+   `record.sh` into `output_bag` (default `records/<YYYYmmdd_HHMMSS>`).
+
+The settings are constants at the top of `fly.py`. MAVLink stick input needs `COM_RC_IN_MODE` 1, which the script sets.
+Take-off starts the delay schedule.
+
 ## Docker
 
 The image runs PX4 SITL, FlightGear (headless Xvfb) and the ROS bridge on the host network. It does not start a Zenoh router: PX4 and the ROS nodes connect to the router on the host at `localhost:7447`, so host ROS 2 applications see the simulator topics directly. Because the network is shared, PX4 MAVLink and FlightGear ports are the same as in a native run; do not run the native simulator at the same time.
