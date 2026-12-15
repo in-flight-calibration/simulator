@@ -11,10 +11,6 @@ FGFS_PORT_VIDEO="${FGFS_PORT_VIDEO:-5501}"
 FGFS_MULTICAST_GROUP="${FGFS_MULTICAST_GROUP:-239.255.0.1}"
 FGFS_MULTICAST_IFACE="${FGFS_MULTICAST_IFACE:-lo}"
 
-FGFS_VIDEO_DELAY_MS=${FGFS_VIDEO_DELAY_MS:-0}
-FGFS_VIDEO_DELAY_NS=$((FGFS_VIDEO_DELAY_MS * 1000000))
-FGFS_VIDEO_QUEUE_NS=$((FGFS_VIDEO_DELAY_NS + 1000000000))
-
 # 1 = render on a hidden Xvfb display, 0 = visible window on the current desktop
 FGFS_HEADLESS="${FGFS_HEADLESS:-1}"
 # VirtualGL device: egl, eglN or /dev/dri/cardN (see /opt/VirtualGL/bin/eglinfo -e)
@@ -169,11 +165,6 @@ start_gstreamer() {
         key-int-max="$FGFS_FPS" \
         qp-min=18 \
         qp-max=30 ! \
-    queue max-size-time="$FGFS_VIDEO_QUEUE_NS" \
-        max-size-buffers=0 \
-        max-size-bytes=0 ! \
-    identity sync=true \
-        ts-offset="$FGFS_VIDEO_DELAY_NS" ! \
     rtph264pay config-interval=-1 pt=96 ! \
     udpsink host="$FGFS_MULTICAST_GROUP" \
         port="$FGFS_PORT_VIDEO" \

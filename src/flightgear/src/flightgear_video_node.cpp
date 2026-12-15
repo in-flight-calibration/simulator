@@ -4,6 +4,7 @@
 #include <image_transport/image_transport.hpp>
 #include <image_transport/version.h>
 
+#include <chrono>
 #include <utility>
 
 FlightgearVideoNode::FlightgearVideoNode(const Camera& camera)
@@ -13,7 +14,7 @@ FlightgearVideoNode::FlightgearVideoNode(const Camera& camera)
       _topic(declare_parameter("fg.image.fg_image_topic", "/flightgear/image")),
       _multicast_group(declare_parameter("gst.multicast_group", "239.255.0.1")),
       _multicast_iface(declare_parameter("gst.multicast_iface", "lo")),
-      _update_interval(rclcpp::Duration::from_seconds(1.0 / _camera.getFps())),
+      _update_interval(rclcpp::Duration::from_seconds(0.001)),
       _stats_interval(rclcpp::Duration::from_seconds(
           declare_parameter("fg.image.stats_interval", 5.0)))
 {
@@ -28,6 +29,12 @@ FlightgearVideoNode::FlightgearVideoNode(const Camera& camera)
     );
 #endif
 
+    _delay_sub = create_subscription<ifc_msgs::msg::Delay>(
+        declare_parameter("fg.groundtruth.delay_topic", "/flightgear/groundtruth/delay"),
+        rclcpp::QoS(1).reliable().transient_local(),
+        [this](const ifc_msgs::msg::Delay::SharedPtr msg) {
+            _delay_ns = static_cast<std::int64_t>(-msg->delay);
+        });
 }
 
 FlightgearVideoNode::~FlightgearVideoNode()
@@ -136,23 +143,35 @@ void FlightgearVideoNode::captureLoop()
 
         {
             std::lock_guard<std::mutex> lock(_frame_mutex);
-            _latest_frame = std::move(frame);
+            _frames.emplace_back(now(), std::move(frame));
         }
     }
 }
 
 void FlightgearVideoNode::update()
 {
-    cv::Mat frame;
+    const rclcpp::Duration delay(std::chrono::nanoseconds(_delay_ns.load()));
+    const rclcpp::Time due = now() - delay;
+    std::optional<std::pair<rclcpp::Time, cv::Mat>> due_frame;
 
     {
         std::lock_guard<std::mutex> lock(_frame_mutex);
 
-        if (_latest_frame.empty()) {
-            return;
+        while (!_frames.empty() && _frames.front().first <= due) {
+            due_frame = std::move(_frames.front());
+            _frames.pop_front();
         }
+    }
 
-        frame = _latest_frame;
+    if (!due_frame) {
+        return;
+    }
+
+    auto & [captured, frame] = *due_frame;
+    const rclcpp::Time stamp = captured + delay;
+
+    if (_last_stamp && stamp <= *_last_stamp) {
+        return;
     }
 
     if (frame.size() != _camera.getRenderSize()) {
@@ -166,7 +185,9 @@ void FlightgearVideoNode::update()
         std_msgs::msg::Header{},
         "bgr8",
         output).toImageMsg();
-    msg->header.stamp = now();
+    msg->header.stamp = stamp;
     _image_pub.publish(msg);
+    
+    _last_stamp = stamp;
     _frames_sent.fetch_add(1, std::memory_order_relaxed);
 }
