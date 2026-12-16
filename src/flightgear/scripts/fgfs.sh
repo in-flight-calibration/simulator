@@ -104,6 +104,9 @@ if [ "$FGFS_HEADLESS" = "1" ]; then
     fi
 fi
 
+FGFS_WEATHER=()
+[ -n "$FGFS_METAR" ] && FGFS_WEATHER=(--metar="$FGFS_METAR")
+
 "${FGFS_LAUNCHER[@]}" fgfs \
     --log-level=info \
     --airport=EPBC --runway=28L \
@@ -123,6 +126,7 @@ fi
     --prop:/sim/traffic-manager/enabled=0 \
     --disable-sound \
     --disable-random-objects \
+    "${FGFS_WEATHER[@]}" \
     > "$FGFS_LOG_FILE" 2>&1 &
 
 FGFS_PID=$!

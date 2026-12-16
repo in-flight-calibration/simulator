@@ -9,18 +9,18 @@
       width: 1280
       height: 720
       fps: 30
-      fov: 75.0
-      cx: 0.0
-      cy: 0.0
+      fov: 62.0
+      cx: 15.0
+      cy: -12.0
       distortion:
-        k1: 0.0
-        k2: 0.0
-        k3: 0.0
+        k1: -0.2
+        k2: 0.05
+        k3: -0.01
         p1: 0.0
         p2: 0.0
-      roll: 0.0
-      pitch: 0.0
-      yaw: 0.0
+      roll: 2.0
+      pitch: 7.0
+      yaw: -3.0
 
     delay:
       slew_rate: 200000.0
@@ -28,6 +28,7 @@
       value: [0]
 
     fg:
+      metar: "EPBC 011200Z 00000KT CAVOK 20/10 Q1013"
       control:
         startup_delay: 10.0
       groundtruth:

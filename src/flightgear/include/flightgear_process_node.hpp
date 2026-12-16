@@ -24,6 +24,7 @@ private:
     int _port_video;
     std::string _multicast_group;
     std::string _multicast_iface;
+    std::string _metar;
     rclcpp::Duration _startup_delay;
 
     Process _process;

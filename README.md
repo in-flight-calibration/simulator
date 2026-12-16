@@ -54,6 +54,9 @@ radius. For 1280x720 at 75 degrees this gives `k1 >= -0.19`; a smaller `fov` or 
 
 ### Ground truth and video delay
 
+`fg.metar` sets static weather in FlightGear from a METAR string (it also disables the real-weather fetch); empty
+keeps the real weather of the nearest airport.
+
 The process node publishes the true camera as `ifc_msgs/CameraInfo` on `fg.groundtruth.camera_info_topic` once at
 start. The delay node publishes the added video delay as `ifc_msgs/Delay` on `fg.groundtruth.delay_topic` whenever it
 changes. Both topics are latched.
@@ -78,15 +81,37 @@ For a constant delay use one entry, e.g. `time: [0.0]`, `value: [100000]`.
 
 While the simulator is running, record the camera image and PX4 output topics into a rosbag:
 ```
-./record.sh [output_path]
+scripts/record.sh [output_path]
 ```
-Without an argument the bag is saved to `records/<YYYYmmdd_HH:MM:SS>` next to the script. Pass `output_path` to override it.
+Without an argument the bag is saved to `records/<YYYYmmdd_HH:MM:SS>` in the workspace. Pass `output_path` to override it.
+After Ctrl+C, `bag_video.py` writes the camera images into `video.mp4` in the bag directory (30 fps, real time).
 
 To replay a recording (looped) run:
 ```
-./replay.sh <record>
+scripts/replay.sh <record>
 ```
 It starts its own Zenoh router, so stop the simulator first.
+
+### Scripted flight
+
+`scripts/swing.py` starts the simulator with `simulator.sh` (build and launch with `config.yaml`), flies it with MAVSDK and stops it:
+```
+python3 -m venv .venv && .venv/bin/pip install mavsdk==4.5.0
+.venv/bin/python3 scripts/swing.py [output_bag]
+```
+1. `take_off`: arms and takes off like `commander takeoff` (height `MIS_TAKEOFF_ALT`), retrying while the pre-arm
+   checks fail, and returns when the take-off is detected. `record.sh` starts recording into `output_bag` (default
+   `records/<YYYYmmdd_HHMMSS>`).
+2. `climb`: waits until the take-off ends.
+3. `fly_to`: sends the navigation point `OFFSET_NORTH_M`, `OFFSET_EAST_M` from home and waits until the aircraft is
+   within `ACCEPTANCE_DIST_M` of it; the approach leaves it on the course from the airfield to the point.
+4. `swing`: Position mode with a virtual joystick, roll `ROLL_AMPLITUDE * sin(2 pi ROLL_FREQUENCY_HZ t)` and the other
+   axes at `PITCH`, `THROTTLE` and `YAW` (normalized stick, -1..1, throttle 0..1) for `DURATION_S`.
+
+Then it stops the recording, waits for its video, and stops the simulator.
+
+The settings are constants at the top of `swing.py`. MAVLink stick input needs `COM_RC_IN_MODE` 1, which the script sets.
+Take-off starts the delay schedule.
 
 ## Docker
 
