@@ -28,6 +28,7 @@
       value: [0]
 
     fg:
+      metar: "EPBC 011200Z 00000KT CAVOK 20/10 Q1013"
       control:
         startup_delay: 10.0
       groundtruth:

@@ -54,6 +54,9 @@ radius. For 1280x720 at 75 degrees this gives `k1 >= -0.19`; a smaller `fov` or 
 
 ### Ground truth and video delay
 
+`fg.metar` sets static weather in FlightGear from a METAR string (it also disables the real-weather fetch); empty
+keeps the real weather of the nearest airport.
+
 The process node publishes the true camera as `ifc_msgs/CameraInfo` on `fg.groundtruth.camera_info_topic` once at
 start. The delay node publishes the added video delay as `ifc_msgs/Delay` on `fg.groundtruth.delay_topic` whenever it
 changes. Both topics are latched.
