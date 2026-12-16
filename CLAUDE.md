@@ -12,7 +12,7 @@ The workspace rules live in AGENTS.md and apply in full:
 - Focused build: `source /opt/ros/lyrical/setup.bash && source install/setup.bash && colcon build --packages-select <package>`. For `px4_msgs`, add `--cmake-force-configure` so the `msg/*.msg` glob is re-evaluated.
 - Building `px4` (or the whole workspace) needs `PX4_CMD` in the environment: `set -a; source .env; set +a` first. Don't print `.env` values.
 - Launch without the bundled router: `ros2 launch simulator launch.py config:=config.yaml zenoh_router:=false`.
-- Record and replay: `./record.sh [output_path]` while the simulator runs; `./replay.sh <record>` starts its own Zenoh router, so stop the simulator first.
+- Record and replay: `scripts/record.sh [output_path]` while the simulator runs (after Ctrl+C it writes `video.mp4` into the bag); `scripts/replay.sh <record>` starts its own Zenoh router, so stop the simulator first.
 - Regenerate PX4 message definitions: `python3 src/px4_msgs/sync.py`. It shallow-clones `px4_repo`/`px4_branch` from `src/px4_msgs/config.yaml` and copies every message type referenced in `dds_topics_file`, plus their nested dependencies, into `src/px4_msgs/msg/`. Generated files are tracked in `msg/.px4_msgs_generated`. The script refuses to overwrite `.msg` files it did not generate and deletes generated files that are no longer referenced.
 - Nothing has unit tests or linters. Check changes with a package build plus a runtime smoke check, such as `src/flightgear/scripts/fgfs_videotest.sh` for the video stream.
 

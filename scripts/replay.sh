@@ -6,9 +6,10 @@ if [[ $# -ne 1 || ! -d "$1" ]]; then
 	exit 1
 fi
 
+ROOT_DIR="$(dirname "${BASH_SOURCE[0]}")/.."
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
 source /opt/ros/$(ls /opt/ros | sort -V | tail -n 1)/setup.bash 
-source install/setup.bash
+source "$ROOT_DIR/install/setup.bash"
 
 zenoh_pid=
 play_pid=

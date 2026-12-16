@@ -4,7 +4,7 @@ set -e
 
 usage() {
   echo "Usage: $0 [-h|--help] [output_path]"
-  echo "  output_path  Bag output directory (default: <script_dir>/records/<YYYYmmdd_HH:MM:SS>)"
+  echo "  output_path  Bag output directory (default: <workspace>/records/<YYYYmmdd_HH:MM:SS>)"
 }
 
 if [ "$#" -gt 1 ]; then
@@ -17,13 +17,15 @@ case "$1" in
 esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OUTPUT="${1:-$SCRIPT_DIR/records/$(date +%Y%m%d_%H:%M:%S)}"
+ROOT_DIR="$SCRIPT_DIR/../"
+OUTPUT="${1:-$ROOT_DIR/records/$(date +%Y%m%d_%H:%M:%S)}"
 mkdir -p "$(dirname "$OUTPUT")"
 
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
 source /opt/ros/$(ls /opt/ros | sort -V | tail -n 1)/setup.bash 
-source "$SCRIPT_DIR/install/setup.bash"
+source "$ROOT_DIR/install/setup.bash"
 
+trap true INT
 ros2 bag record \
   -o "$OUTPUT" \
   --topics \
@@ -39,3 +41,5 @@ ros2 bag record \
   /fmu/out/vehicle_local_position \
   /fmu/out/vehicle_local_position_groundtruth \
   /fmu/out/vehicle_status
+
+python3 "$SCRIPT_DIR/bag_video.py" "$OUTPUT"
