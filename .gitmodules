@@ -7,3 +7,6 @@
 [submodule "src/px4_msgs"]
 	path = src/px4_msgs
 	url = git@github.com:in-flight-calibration/px4_msgs.git
+[submodule "src/mavlink_bridge"]
+	path = src/mavlink_bridge
+	url = git@github.com:in-flight-calibration/mavlink_bridge.git

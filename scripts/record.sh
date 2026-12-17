@@ -40,6 +40,10 @@ ros2 bag record \
   /fmu/out/vehicle_global_position_groundtruth \
   /fmu/out/vehicle_local_position \
   /fmu/out/vehicle_local_position_groundtruth \
-  /fmu/out/vehicle_status
+  /fmu/out/vehicle_status \
+  /mavlink_bridge/attitude \
+  /mavlink_bridge/global_position \
+  /mavlink_bridge/local_position \
+  /mavlink_bridge/status
 
 python3 "$SCRIPT_DIR/bag_video.py" "$OUTPUT"

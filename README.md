@@ -77,9 +77,17 @@ timer would round it to the phase between the capture and the timer clocks. If s
 stalled), only the newest is published, and a frame whose stamp would not be later than the previous one is dropped.
 For a constant delay use one entry, e.g. `time: [0.0]`, `value: [100000]`.
 
+### MAVLink bridge
+
+The launch also starts IFC's `mavlink_bridge` (submodule `src/mavlink_bridge`). It connects to PX4 over the IFC MAVLink
+link (mode `ifc`: PX4 UDP port 14600, bridge port 14620 for instance 0), keeps the PX4 clock synchronized to ROS time
+with `TIMESYNC` and publishes `/mavlink_bridge/attitude`, `local_position`, `global_position` and `status`, stamped on
+the ROS clock. Its parameters are under `mavlink_bridge.*` in `config.yaml`; see the bridge's entry in IFC's
+`.github/copilot-instructions.md`.
+
 ### Record and replay
 
-While the simulator is running, record the camera image and PX4 output topics into a rosbag:
+While the simulator is running, record the camera image, the PX4 output topics and the MAVLink bridge topics into a rosbag:
 ```
 scripts/record.sh [output_path]
 ```

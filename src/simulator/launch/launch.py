@@ -50,4 +50,12 @@ def generate_launch_description():
             arguments=['--ros-args', '--params-file', config],
             output='screen',
         ),
+
+        # MAVLink bridge for IFC
+        Node(
+            package='mavlink_bridge',
+            executable='mavlink_bridge',
+            arguments=['--ros-args', '--params-file', config],
+            output='screen',
+        ),
     ])

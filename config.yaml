@@ -44,3 +44,16 @@
       multicast_group: "239.255.0.1"
       multicast_iface: "lo"
       multicast_port: 5501
+
+    mavlink_bridge:
+      autopilot:
+        component_id: 1
+        endpoint: "udp://0.0.0.0:14620@"
+        system_id: 1
+      enabled: true
+      timesync:
+        max_rtt_ms: 100
+        min_samples: 5
+        period_ms: 100
+        slice_ms: 1000
+        window_ms: 10000
